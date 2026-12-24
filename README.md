@@ -102,6 +102,8 @@ default:
 |---|---|
 | `client.SMS.Send(ctx, params, opts...)` | `POST /v1/sms/send` |
 | `client.SMS.Get(ctx, id, opts...)` | `GET /v1/sms/{id}` |
+| `client.SMS.SendBatch(ctx, params, opts...)` | `POST /v1/sms/send` with `phone_numbers` |
+| `client.SMS.GetBatch(ctx, batchID, opts...)` | `GET /v1/sms/batches/{id}` |
 
 ```go
 msg, err := client.SMS.Send(ctx, robase.SendSMSParams{
@@ -114,6 +116,41 @@ msg, err := client.SMS.Send(ctx, robase.SendSMSParams{
 `Send` returns as soon as the message is queued and charged — `msg.Status` is
 always `pending`. Subscribe to the `sms.delivered` / `sms.failed` webhooks, or
 poll `SMS.Get`, to learn the outcome.
+
+#### Marketing SMS
+
+Set `Type` to send an offer, a greeting or a newsletter. Robase sends it as a
+campaign. Messages with one `Campaign` name are one campaign.
+
+```go
+msg, err := client.SMS.Send(ctx, robase.SendSMSParams{
+    PhoneNumber: "+2348012345678",
+    Message:     "Merry Christmas from Mavi School.",
+    Type:        robase.SMSTypeMarketing,
+    Campaign:    "christmas-2026",
+})
+// msg.Status is "scheduled" and msg.SendAt is set outside sending hours.
+```
+
+Marketing SMS must be enabled for the workspace. If not, the error type is
+`marketing_not_enabled`.
+
+#### Many numbers
+
+```go
+accepted, err := client.SMS.SendBatch(ctx, robase.SendSMSBatchParams{
+    PhoneNumbers: []string{"+2348012345678", "+2348012345679"}, // 1,000 at most
+    Message:      "Your order has shipped.",
+}, robase.WithIdempotencyKey("ship-7781"))
+
+batch, err := client.SMS.GetBatch(ctx, accepted.BatchID)
+for _, r := range batch.Results {
+    // r.Status is "pending", "accepted" (r.ID is the SMS) or "failed" (r.ErrorType).
+}
+```
+
+Each number becomes one SMS with its own ID, price and webhooks. The
+`sms.batch.completed` webhook gives the totals.
 
 ## Errors
 
@@ -203,7 +240,8 @@ func handler(w http.ResponseWriter, r *http.Request) {
 Verify against the **raw** bytes — re-encoding the JSON changes the signature.
 
 Events: `otp.sent`, `otp.delivered`, `otp.verified`, `otp.expired`, `otp.failed`,
-`sms.sent`, `sms.delivered`, `sms.failed`, `credit_balance.low`,
+`sms.sent`, `sms.delivered`, `sms.failed`, `sms.blocked`, `sms.batch.completed`,
+`sms.batch.held`, `credit_balance.low`,
 `credit_balance.exhausted`, `credit_balance.topped_up`.
 
 ## Countries and guides
