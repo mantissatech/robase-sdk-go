@@ -28,6 +28,12 @@ const (
 	EventSMSSent      WebhookEvent = "sms.sent"
 	EventSMSDelivered WebhookEvent = "sms.delivered"
 	EventSMSFailed    WebhookEvent = "sms.failed"
+	// EventSMSBlocked fires when a check stops an SMS before it is sent.
+	EventSMSBlocked WebhookEvent = "sms.blocked"
+	// EventSMSBatchCompleted fires when each number of a batch has a result.
+	EventSMSBatchCompleted WebhookEvent = "sms.batch.completed"
+	// EventSMSBatchHeld fires when marketing SMS wait for sending hours.
+	EventSMSBatchHeld WebhookEvent = "sms.batch.held"
 
 	EventCreditLow       WebhookEvent = "credit_balance.low"
 	EventCreditExhausted WebhookEvent = "credit_balance.exhausted"
@@ -62,6 +68,23 @@ type SMSWebhookData struct {
 	CreditCost  int    `json:"credit_cost"`
 }
 
+// SMSBatchWebhookData is the Data field for sms.batch.completed.
+type SMSBatchWebhookData struct {
+	BatchID  string `json:"batch_id"`
+	Total    int    `json:"total"`
+	Accepted int    `json:"accepted"`
+	Failed   int    `json:"failed"`
+}
+
+// SMSBatchHeldWebhookData is the Data field for sms.batch.held.
+type SMSBatchHeldWebhookData struct {
+	CampaignID   string    `json:"campaign_id"`
+	CampaignName string    `json:"campaign_name"`
+	CountryCode  string    `json:"country_code"`
+	Reason       string    `json:"reason"`
+	NextSendAt   time.Time `json:"next_send_at"`
+}
+
 // CreditWebhookData is the Data field for credit_balance.* events.
 type CreditWebhookData struct {
 	WorkspaceID string `json:"workspace_id"`
@@ -83,6 +106,24 @@ func (p *WebhookPayload) SMSData() (*SMSWebhookData, error) {
 	var d SMSWebhookData
 	if err := json.Unmarshal(p.Data, &d); err != nil {
 		return nil, fmt.Errorf("robase: decode sms webhook data: %w", err)
+	}
+	return &d, nil
+}
+
+// SMSBatchData decodes Data as an sms.batch.completed payload.
+func (p *WebhookPayload) SMSBatchData() (*SMSBatchWebhookData, error) {
+	var d SMSBatchWebhookData
+	if err := json.Unmarshal(p.Data, &d); err != nil {
+		return nil, fmt.Errorf("robase: decode sms batch webhook data: %w", err)
+	}
+	return &d, nil
+}
+
+// SMSBatchHeldData decodes Data as an sms.batch.held payload.
+func (p *WebhookPayload) SMSBatchHeldData() (*SMSBatchHeldWebhookData, error) {
+	var d SMSBatchHeldWebhookData
+	if err := json.Unmarshal(p.Data, &d); err != nil {
+		return nil, fmt.Errorf("robase: decode sms batch held webhook data: %w", err)
 	}
 	return &d, nil
 }
