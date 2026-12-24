@@ -206,6 +206,24 @@ Events: `otp.sent`, `otp.delivered`, `otp.verified`, `otp.expired`, `otp.failed`
 `sms.sent`, `sms.delivered`, `sms.failed`, `credit_balance.low`,
 `credit_balance.exhausted`, `credit_balance.topped_up`.
 
+## Countries and guides
+
+Robase lists prepaid routes for Nigeria, Ghana, Kenya, South Africa, Benin,
+Côte d'Ivoire, the United Kingdom and the United States. The current list and
+prices are on the [pricing page](https://robase.dev/pricing) and at
+`GET /v1/pricing`.
+
+| Country | SMS OTP API | Transactional SMS API |
+| --- | --- | --- |
+| Nigeria | [Guide](https://robase.dev/guides/sms-otp-api-nigeria) | [Guide](https://robase.dev/guides/transactional-sms-api-nigeria) |
+| Ghana | [Page](https://robase.dev/sms-otp-api/ghana) | [Page](https://robase.dev/transactional-sms-api/ghana) |
+| Kenya | [Page](https://robase.dev/sms-otp-api/kenya) | [Page](https://robase.dev/transactional-sms-api/kenya) |
+| South Africa | [Page](https://robase.dev/sms-otp-api/south-africa) | [Page](https://robase.dev/transactional-sms-api/south-africa) |
+| Benin | [Page](https://robase.dev/sms-otp-api/benin) | [Page](https://robase.dev/transactional-sms-api/benin) |
+| Côte d'Ivoire | [Page](https://robase.dev/sms-otp-api/cote-divoire) | [Page](https://robase.dev/transactional-sms-api/cote-divoire) |
+
+API reference: [docs.robase.dev](https://docs.robase.dev).
+
 ## Development
 
 ```bash
