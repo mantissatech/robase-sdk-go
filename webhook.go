@@ -109,7 +109,13 @@ func SignWebhookPayload(body []byte, secret string) string {
 // secret, comparing in constant time. It returns ErrInvalidSignature on
 // mismatch. Pass the exact bytes received — re-encoding the JSON changes the
 // signature.
+//
+// An empty secret or signature never verifies. An HMAC under an empty key is
+// one anybody can compute, so an unset secret must not pass.
 func VerifyWebhookSignature(body []byte, signature, secret string) error {
+	if secret == "" || signature == "" {
+		return ErrInvalidSignature
+	}
 	expected := SignWebhookPayload(body, secret)
 	if !hmac.Equal([]byte(expected), []byte(signature)) {
 		return ErrInvalidSignature
