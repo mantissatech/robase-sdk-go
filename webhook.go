@@ -36,9 +36,11 @@ const (
 
 // WebhookPayload is the body Robase POSTs to your endpoint.
 type WebhookPayload struct {
-	Event     WebhookEvent    `json:"event"`
-	Timestamp time.Time       `json:"timestamp"`
-	Data      json.RawMessage `json:"data"`
+	Event     WebhookEvent `json:"event"`
+	Timestamp time.Time    `json:"timestamp"`
+	// Mode is "test" for a sandbox event. It is empty on a live event.
+	Mode string          `json:"mode,omitempty"`
+	Data json.RawMessage `json:"data"`
 }
 
 // OTPWebhookData is the Data field for otp.* events.
