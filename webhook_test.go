@@ -103,3 +103,15 @@ func TestParseWebhookRejectsBadSignature(t *testing.T) {
 		t.Fatalf("err = %v, want ErrInvalidSignature", err)
 	}
 }
+
+// An unset secret must not verify a forged signature.
+func TestVerifyWebhookSignatureRejectsEmptySecret(t *testing.T) {
+	body := []byte(`{"event":"otp.verified"}`)
+	forged := SignWebhookPayload(body, "")
+	if err := VerifyWebhookSignature(body, forged, ""); !errors.Is(err, ErrInvalidSignature) {
+		t.Fatalf("err = %v, want ErrInvalidSignature", err)
+	}
+	if _, err := ParseWebhook(body, forged, ""); !errors.Is(err, ErrInvalidSignature) {
+		t.Fatalf("parse err = %v, want ErrInvalidSignature", err)
+	}
+}

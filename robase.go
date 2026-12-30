@@ -27,7 +27,10 @@ import (
 )
 
 // Version is the SDK version, reported in the User-Agent.
-const Version = "1.0.0"
+const Version = "1.1.0"
+
+// testKeyPrefix starts a sandbox key.
+const testKeyPrefix = "robe_test_"
 
 // DefaultBaseURL is the production API endpoint.
 const DefaultBaseURL = "https://api.robase.dev"
@@ -44,6 +47,12 @@ type Client struct {
 	OTP *OTPService
 	// SMS groups the /v1/sms endpoints.
 	SMS *SMSService
+	// Sandbox groups the /v1/sandbox endpoints. Test keys only.
+	Sandbox *SandboxService
+	// Requests groups the /v1/requests endpoints.
+	Requests *RequestsService
+	// Events groups the /v1/events endpoints.
+	Events *EventsService
 
 	apiKey     string
 	baseURL    string
@@ -114,7 +123,16 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 
 	c.OTP = &OTPService{client: c}
 	c.SMS = &SMSService{client: c}
+	c.Sandbox = &SandboxService{client: c}
+	c.Requests = &RequestsService{client: c}
+	c.Events = &EventsService{client: c}
 	return c, nil
+}
+
+// TestMode reports that the client has a sandbox key ("robe_test_"). A
+// test key sends no real message and uses no real credit.
+func (c *Client) TestMode() bool {
+	return strings.HasPrefix(c.apiKey, testKeyPrefix)
 }
 
 // RequestOption tweaks a single API call.

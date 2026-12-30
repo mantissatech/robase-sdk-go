@@ -42,9 +42,11 @@ const (
 
 // WebhookPayload is the body Robase POSTs to your endpoint.
 type WebhookPayload struct {
-	Event     WebhookEvent    `json:"event"`
-	Timestamp time.Time       `json:"timestamp"`
-	Data      json.RawMessage `json:"data"`
+	Event     WebhookEvent `json:"event"`
+	Timestamp time.Time    `json:"timestamp"`
+	// Mode is "test" for a sandbox event. It is empty on a live event.
+	Mode string          `json:"mode,omitempty"`
+	Data json.RawMessage `json:"data"`
 }
 
 // OTPWebhookData is the Data field for otp.* events.
@@ -150,7 +152,13 @@ func SignWebhookPayload(body []byte, secret string) string {
 // secret, comparing in constant time. It returns ErrInvalidSignature on
 // mismatch. Pass the exact bytes received — re-encoding the JSON changes the
 // signature.
+//
+// An empty secret or signature never verifies. An HMAC under an empty key is
+// one anybody can compute, so an unset secret must not pass.
 func VerifyWebhookSignature(body []byte, signature, secret string) error {
+	if secret == "" || signature == "" {
+		return ErrInvalidSignature
+	}
 	expected := SignWebhookPayload(body, secret)
 	if !hmac.Equal([]byte(expected), []byte(signature)) {
 		return ErrInvalidSignature

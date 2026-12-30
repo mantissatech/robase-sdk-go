@@ -61,6 +61,21 @@ var (
 	ErrInsufficientCredits = &Error{Type: "insufficient_credits"}
 	// ErrSpamDetected — anti-spam blocked the message (403). See Error.Detail.
 	ErrSpamDetected = &Error{Type: "spam_detected"}
+	// ErrSandboxUnsupported — a test key called an endpoint or option that
+	// the sandbox does not cover (403).
+	ErrSandboxUnsupported = &Error{Type: "sandbox_unsupported"}
+	// ErrSandboxOnly — a live key called a /v1/sandbox endpoint (403).
+	ErrSandboxOnly = &Error{Type: "sandbox_only"}
+	// ErrInsufficientScope — the key lacks the scope the endpoint needs (403).
+	ErrInsufficientScope = &Error{Type: "insufficient_scope"}
+	// ErrRequestNotFound — no stored API request with that id (404).
+	ErrRequestNotFound = &Error{Type: "request_not_found"}
+	// ErrEventNotFound — no webhook event with that id (404).
+	ErrEventNotFound = &Error{Type: "event_not_found"}
+	// ErrWebhookNotConfigured — a replay needs a saved webhook URL (409).
+	ErrWebhookNotConfigured = &Error{Type: "webhook_not_configured"}
+	// ErrEventNotReplayable — the event has no stored payload (409).
+	ErrEventNotReplayable = &Error{Type: "event_not_replayable"}
 	// ErrOTPNotFound — no OTP with that id (404).
 	ErrOTPNotFound = &Error{Type: "otp_not_found"}
 	// ErrSMSNotFound — no SMS message with that id (404).

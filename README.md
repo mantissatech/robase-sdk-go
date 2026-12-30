@@ -152,6 +152,75 @@ for _, r := range batch.Results {
 Each number becomes one SMS with its own ID, price and webhooks. The
 `sms.batch.completed` webhook gives the totals.
 
+### Sandbox
+
+A test key starts with `robe_test_`. With a test key, no message reaches a phone
+and no real credit is used. `client.TestMode()` reports a test key.
+
+| Method | Endpoint |
+|---|---|
+| `client.Sandbox.Inbox(ctx, params)` | `GET /v1/sandbox/inbox` |
+| `client.Sandbox.Reset(ctx)` | `POST /v1/sandbox/reset` |
+
+```go
+client, _ := robase.New(os.Getenv("ROBASE_TEST_KEY"))
+
+sent, _ := client.OTP.Send(ctx, robase.SendOTPParams{PhoneNumber: "+2348030000000"})
+code := sent.Sandbox.Code // test keys only
+
+page, _ := client.Sandbox.Inbox(ctx, robase.SandboxInboxParams{PhoneNumber: "+2348030000000"})
+text := page.Data[0].Body // the full message text
+```
+
+The last 4 digits of the phone number select the result:
+
+| Ending | Result |
+|---|---|
+| `0001` | Failed delivery report, credit refunded |
+| `0002` | No delivery report |
+| `0003` | Delivered by the fallback route |
+| `0004` | Delivered after 60 seconds |
+| `0005` | Blocked (SMS only) |
+| `0006` | `402 insufficient_credits` |
+| `0007` | `429 rate_limited` |
+| other | Delivered after 2 seconds |
+
+A test key can call `OTP`, `SMS`, `Sandbox`, `Requests` and `Events`. Other calls
+return `robase.ErrSandboxUnsupported`.
+
+### Requests and events
+
+Read the API requests of the workspace and the webhook events Robase sent. A test
+key reads the sandbox.
+
+| Method | Endpoint |
+|---|---|
+| `client.Requests.List(ctx, params)` | `GET /v1/requests` |
+| `client.Requests.Get(ctx, id)` | `GET /v1/requests/{id}` |
+| `client.Events.List(ctx, params)` | `GET /v1/events` |
+| `client.Events.Get(ctx, id)` | `GET /v1/events/{id}` |
+| `client.Events.Replay(ctx, id)` | `POST /v1/events/{id}/replay` |
+
+```go
+// Find the refused requests of the last hour.
+refused, _ := client.Requests.List(ctx, robase.ListRequestsParams{
+	Status:     "error",
+	ListParams: robase.ListParams{From: time.Now().Add(-time.Hour)},
+})
+
+// Send each failed webhook again, after you fix the endpoint.
+failed, _ := client.Events.List(ctx, robase.ListEventsParams{Status: robase.EventFailed})
+for _, event := range failed.Data {
+	if _, err := client.Events.Replay(ctx, event.ID); err != nil {
+		return err
+	}
+}
+```
+
+A request ID is the `Robase-Request-Id` response header. An event ID is the
+`X-Robase-Delivery-Id` header of the webhook. A replay goes to the endpoint URL
+that is saved now, has the same delivery ID, and needs a full API key.
+
 ## Errors
 
 Every non-2xx response comes back as `*robase.Error`. Match on the sentinels
