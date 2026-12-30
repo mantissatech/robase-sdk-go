@@ -51,6 +51,7 @@ type OTPWebhookData struct {
 	Status      string `json:"status"`
 	Provider    string `json:"provider"`
 	CreditCost  int    `json:"credit_cost"`
+	SenderID    string `json:"sender_id,omitempty"`
 }
 
 // SMSWebhookData is the Data field for sms.* events.
@@ -62,6 +63,7 @@ type SMSWebhookData struct {
 	Status      string `json:"status"`
 	Provider    string `json:"provider"`
 	CreditCost  int    `json:"credit_cost"`
+	SenderID    string `json:"sender_id,omitempty"`
 }
 
 // CreditWebhookData is the Data field for credit_balance.* events.
