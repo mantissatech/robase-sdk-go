@@ -56,6 +56,8 @@ type SendOTPResponse struct {
 	ExpiresAt time.Time `json:"expires_at"`
 	// CreatedAt is when the OTP was created.
 	CreatedAt time.Time `json:"created_at"`
+	// Sandbox is set only for a test key. It holds the code.
+	Sandbox *SandboxCode `json:"sandbox,omitempty"`
 }
 
 // VerifyOTPParams is the request body for OTP.Verify.
