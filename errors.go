@@ -76,6 +76,15 @@ var (
 	ErrWebhookNotConfigured = &Error{Type: "webhook_not_configured"}
 	// ErrEventNotReplayable — the event has no stored payload (409).
 	ErrEventNotReplayable = &Error{Type: "event_not_replayable"}
+	// ErrSenderIDRequired — the workspace needs its own approved sender ID
+	// for this country (422).
+	ErrSenderIDRequired = &Error{Type: "sender_id_required"}
+	// ErrSenderIDNotApproved — the SenderID of the request is not an approved
+	// name for this country (422).
+	ErrSenderIDNotApproved = &Error{Type: "sender_id_not_approved"}
+	// ErrSenderIDNetworkPending — the network of the number has not approved
+	// the sender ID (422).
+	ErrSenderIDNetworkPending = &Error{Type: "sender_id_network_pending"}
 	// ErrOTPNotFound — no OTP with that id (404).
 	ErrOTPNotFound = &Error{Type: "otp_not_found"}
 	// ErrSMSNotFound — no SMS message with that id (404).

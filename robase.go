@@ -27,7 +27,7 @@ import (
 )
 
 // Version is the SDK version, reported in the User-Agent.
-const Version = "1.1.0"
+const Version = "1.2.0"
 
 // testKeyPrefix starts a sandbox key.
 const testKeyPrefix = "robe_test_"
@@ -47,6 +47,8 @@ type Client struct {
 	OTP *OTPService
 	// SMS groups the /v1/sms endpoints.
 	SMS *SMSService
+	// SenderIDs groups the /v1/sender-ids endpoint.
+	SenderIDs *SenderIDService
 	// Sandbox groups the /v1/sandbox endpoints. Test keys only.
 	Sandbox *SandboxService
 	// Requests groups the /v1/requests endpoints.
@@ -123,6 +125,7 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 
 	c.OTP = &OTPService{client: c}
 	c.SMS = &SMSService{client: c}
+	c.SenderIDs = &SenderIDService{client: c}
 	c.Sandbox = &SandboxService{client: c}
 	c.Requests = &RequestsService{client: c}
 	c.Events = &EventsService{client: c}

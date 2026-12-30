@@ -36,6 +36,9 @@ type SendOTPParams struct {
 	Code string `json:"code,omitempty"`
 	// Metadata is arbitrary data stored with the OTP and echoed back by Get.
 	Metadata map[string]any `json:"metadata,omitempty"`
+	// SenderID is one of your approved sender IDs for the country of the
+	// number. Leave it empty to use the workspace default.
+	SenderID string `json:"sender_id,omitempty"`
 }
 
 // SendOTPResponse is returned by OTP.Send.
@@ -46,6 +49,8 @@ type SendOTPResponse struct {
 	PhoneNumber string `json:"phone_number"`
 	// CountryCode is the ISO 3166-1 alpha-2 code derived from the number.
 	CountryCode string `json:"country_code"`
+	// SenderID is the sender name on the first attempt.
+	SenderID string `json:"sender_id,omitempty"`
 	// CreditCost is the number of credits the send consumed.
 	CreditCost int `json:"credit_cost"`
 	// Status is "pending" on accept; delivery happens asynchronously.
@@ -91,6 +96,7 @@ type OTP struct {
 	PhoneNumber   string         `json:"phone_number"`
 	CountryCode   string         `json:"country_code"`
 	CreditCost    int            `json:"credit_cost"`
+	SenderID      string         `json:"sender_id,omitempty"`
 	Provider      string         `json:"provider,omitempty"`
 	ProviderMsgID string         `json:"provider_msg_id,omitempty"`
 	Status        Status         `json:"status"`
