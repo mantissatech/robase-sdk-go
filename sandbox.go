@@ -22,7 +22,7 @@ type SandboxInboxParams struct {
 // SandboxMessage is a message the sandbox accepted.
 type SandboxMessage struct {
 	ID string `json:"id"`
-	// Kind is "otp" or "sms".
+	// Kind is "otp", "sms" or "whatsapp".
 	Kind string `json:"kind"`
 	// MessageID is the OTP or SMS id that OTP.Get or SMS.Get takes.
 	MessageID   string `json:"message_id,omitempty"`
