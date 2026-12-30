@@ -49,6 +49,9 @@ type SendSMSParams struct {
 	Message string `json:"message"`
 	// Metadata is arbitrary data stored with the message and echoed back by Get.
 	Metadata map[string]any `json:"metadata,omitempty"`
+	// SenderID is one of your approved sender IDs for the country of the
+	// number. Leave it empty to use the workspace default.
+	SenderID string `json:"sender_id,omitempty"`
 	// Type is transactional (default) or marketing.
 	Type SMSType `json:"type,omitempty"`
 	// Campaign names the campaign of a marketing SMS.
@@ -65,6 +68,8 @@ type SendSMSResponse struct {
 	PhoneNumber string `json:"phone_number"`
 	// CountryCode is the ISO 3166-1 alpha-2 code derived from the number.
 	CountryCode string `json:"country_code"`
+	// SenderID is the sender name on the first attempt.
+	SenderID string `json:"sender_id,omitempty"`
 	// CreditCost is the number of credits the send consumed.
 	CreditCost int `json:"credit_cost"`
 	// Status is always "pending" here; it transitions asynchronously.
@@ -142,6 +147,7 @@ type Message struct {
 	CountryCode string         `json:"country_code"`
 	Message     string         `json:"message"`
 	CreditCost  int            `json:"credit_cost"`
+	SenderID    string         `json:"sender_id,omitempty"`
 	Status      MessageStatus  `json:"status"`
 	Metadata    map[string]any `json:"metadata,omitempty"`
 	CreatedAt   time.Time      `json:"created_at"`

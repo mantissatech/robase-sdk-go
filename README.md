@@ -152,6 +152,30 @@ for _, r := range batch.Results {
 Each number becomes one SMS with its own ID, price and webhooks. The
 `sms.batch.completed` webhook gives the totals.
 
+
+### Sender IDs
+
+| Method | Endpoint |
+|---|---|
+| `client.SenderIDs.List(ctx)` | `GET /v1/sender-ids` |
+
+With more than one approved sender ID, set `SenderID` to choose one for a
+request. Without it, the workspace default is used.
+
+```go
+names, _ := client.SenderIDs.List(ctx)
+
+msg, err := client.SMS.Send(ctx, robase.SendSMSParams{
+	PhoneNumber: "+2348012345678",
+	Message:     "Your order #12345 has shipped.",
+	SenderID:    "MAVIPAY",
+})
+if errors.Is(err, robase.ErrSenderIDNotApproved) {
+	// the name is not approved for the country; nothing is charged
+}
+_ = msg.SenderID // the name that was used
+```
+
 ### Sandbox
 
 A test key starts with `robe_test_`. With a test key, no message reaches a phone
@@ -246,6 +270,9 @@ if errors.As(err, &apiErr) {
 | `ErrInsufficientCredits` | 402 | Balance below the send cost |
 | `ErrSpamDetected` | 403 | Anti-spam blocked the message |
 | `ErrOTPNotFound` / `ErrSMSNotFound` | 404 | No such record |
+| `ErrSenderIDRequired` | 422 | The workspace needs its own approved sender ID |
+| `ErrSenderIDNotApproved` | 422 | `SenderID` is not an approved name for the country |
+| `ErrSenderIDNetworkPending` | 422 | The network has not approved the sender ID |
 | `ErrOTPExpired` | 409 | OTP TTL elapsed |
 | `ErrOTPAlreadyVerified` | 409 | OTP already consumed |
 | `ErrMaxAttempts` | 409 | Too many wrong codes |
