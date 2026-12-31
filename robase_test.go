@@ -332,3 +332,22 @@ func TestOmittedOptionalsAreNotSent(t *testing.T) {
 		t.Error("code should be omitted when unset")
 	}
 }
+
+func TestLongRetryAfterIsNotRetried(t *testing.T) {
+	var calls int32
+	c := newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.Header().Set("Retry-After", "30")
+		w.WriteHeader(http.StatusTooManyRequests)
+		w.Write([]byte(`{"error":{"type":"rate_limited","message":"slow down"}}`))
+	}), WithMaxRetries(2))
+
+	_, err := c.OTP.Send(context.Background(), SendOTPParams{PhoneNumber: "+2348012345678"})
+	var apiErr *Error
+	if !errors.As(err, &apiErr) {
+		t.Fatalf("err is not *Error: %v", err)
+	}
+	if got := atomic.LoadInt32(&calls); got != 1 {
+		t.Errorf("calls = %d, want 1", got)
+	}
+}
