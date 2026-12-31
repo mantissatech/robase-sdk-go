@@ -236,6 +236,7 @@ A send uses the published content. Publish again after a change.
 | `client.Segments.Delete(ctx, id)` | `DELETE /v1/segments/{id}` |
 | `client.Segments.Contacts(ctx, id, page)` | `GET /v1/segments/{id}/contacts` |
 | `client.Contacts.Create(ctx, params)` | `POST /v1/contacts` |
+| `client.Contacts.Import(ctx, contacts, segmentID)` | `POST /v1/contacts/import` |
 | `client.Contacts.List(ctx, page)` | `GET /v1/contacts` |
 | `client.Contacts.Get(ctx, idOrEmail)` | `GET /v1/contacts/{id}` |
 | `client.Contacts.Update(ctx, idOrEmail, params)` | `PATCH /v1/contacts/{id}` |
@@ -247,6 +248,7 @@ A send uses the published content. Publish again after a change.
 | `client.Broadcasts.List(ctx, page)` | `GET /v1/broadcasts` |
 | `client.Broadcasts.Get(ctx, id)` | `GET /v1/broadcasts/{id}` |
 | `client.Broadcasts.Update(ctx, id, params)` | `PATCH /v1/broadcasts/{id}` |
+| `client.Broadcasts.Test(ctx, id, to)` | `POST /v1/broadcasts/{id}/test` |
 | `client.Broadcasts.Send(ctx, id)` | `POST /v1/broadcasts/{id}/send` |
 | `client.Broadcasts.Schedule(ctx, id, at)` | `POST /v1/broadcasts/{id}/send` |
 | `client.Broadcasts.Cancel(ctx, id)` | `POST /v1/broadcasts/{id}/cancel` |

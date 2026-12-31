@@ -222,3 +222,30 @@ func TestBroadcasts(t *testing.T) {
 		"POST /v1/broadcasts/brd_1/send", "POST /v1/broadcasts/brd_1/cancel", "GET /v1/broadcasts/brd_1",
 		"POST /v1/broadcasts/brd_1/duplicate", "DELETE /v1/broadcasts/brd_1", "POST /v1/broadcasts", "GET /v1/broadcasts?limit=3")
 }
+
+func TestImportAndTestSend(t *testing.T) {
+	rec := &recorder{answer: `{"object":"contact_import","created":1,"existing":1,"invalid":[{"index":2,"reason":"email is not a valid address"}]}`}
+	c := newTestClient(t, rec)
+	ctx := context.Background()
+
+	got, err := c.Contacts.Import(ctx, []ContactParams{{Email: "ada@example.com"}, {Email: "bob@example.com"}, {Email: "bad"}}, "seg_1")
+	if err != nil || got.Created != 1 || got.Existing != 1 || len(got.Invalid) != 1 || got.Invalid[0].Index != 2 {
+		t.Fatalf("Import: %+v %v", got, err)
+	}
+	if rec.bodies[0]["segment_id"] != "seg_1" || len(rec.bodies[0]["contacts"].([]any)) != 3 {
+		t.Errorf("import body %v", rec.bodies[0])
+	}
+	if _, err := c.Contacts.Import(ctx, []ContactParams{{Email: "ada@example.com"}}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := rec.bodies[1]["segment_id"]; ok {
+		t.Error("empty segment_id was sent")
+	}
+
+	rec.answer = `{"object":"list","data":[{"id":"em_1"}]}`
+	ids, err := c.Broadcasts.Test(ctx, "brd_1", []string{"me@example.com"})
+	if err != nil || len(ids) != 1 || ids[0] != "em_1" {
+		t.Fatalf("Test: %v %v", ids, err)
+	}
+	rec.check(t, "POST /v1/contacts/import", "POST /v1/contacts/import", "POST /v1/broadcasts/brd_1/test")
+}

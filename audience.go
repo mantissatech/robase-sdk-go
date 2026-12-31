@@ -212,6 +212,34 @@ func (s *ContactService) Create(ctx context.Context, params ContactParams, opts 
 	return out.ID, err
 }
 
+// ContactImport is the result of an import.
+type ContactImport struct {
+	Created  int `json:"created"`
+	Existing int `json:"existing"`
+	// Invalid holds the rows that are not valid.
+	Invalid []ContactImportError `json:"invalid"`
+}
+
+// ContactImportError names one row by position, from 0.
+type ContactImportError struct {
+	Index  int    `json:"index"`
+	Reason string `json:"reason"`
+}
+
+// Import adds 1 to 1,000 contacts. A known email is not changed.
+// An empty segmentID puts the contacts in no segment.
+func (s *ContactService) Import(ctx context.Context, contacts []ContactParams, segmentID string, opts ...RequestOption) (*ContactImport, error) {
+	body := map[string]any{"contacts": contacts}
+	if segmentID != "" {
+		body["segment_id"] = segmentID
+	}
+	var out ContactImport
+	if err := s.client.do(ctx, "POST", "/v1/contacts/import", body, &out, opts...); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // List returns contacts, newest first.
 func (s *ContactService) List(ctx context.Context, params PageParams, opts ...RequestOption) (*ContactPage, error) {
 	var out ContactPage
@@ -399,6 +427,20 @@ func (s *BroadcastService) Send(ctx context.Context, id string, opts ...RequestO
 func (s *BroadcastService) Schedule(ctx context.Context, id string, at time.Time, opts ...RequestOption) error {
 	body := map[string]string{"scheduled_at": at.UTC().Format(time.RFC3339)}
 	return s.client.do(ctx, "POST", "/v1/broadcasts/"+url.PathEscape(id)+"/send", body, nil, opts...)
+}
+
+// Test sends the content to 1 to 3 addresses as normal emails.
+// It gives the IDs of the test emails.
+func (s *BroadcastService) Test(ctx context.Context, id string, to []string, opts ...RequestOption) ([]string, error) {
+	var out struct {
+		Data []emailRef `json:"data"`
+	}
+	err := s.client.do(ctx, "POST", "/v1/broadcasts/"+url.PathEscape(id)+"/test", map[string]any{"to": to}, &out, opts...)
+	ids := make([]string, 0, len(out.Data))
+	for _, ref := range out.Data {
+		ids = append(ids, ref.ID)
+	}
+	return ids, err
 }
 
 // Cancel stops a broadcast that waits or is in a send.
