@@ -194,7 +194,87 @@ client.Emails.Cancel(ctx, sent.ID) // refunds the credits
 ```
 
 An email takes 20 files and 10 MB at most. A scheduled email takes no
-attachments. Templates are not supported yet.
+attachments.
+
+### Templates
+
+| Method | Endpoint |
+|---|---|
+| `client.Templates.Create(ctx, params)` | `POST /v1/templates` |
+| `client.Templates.List(ctx, page)` | `GET /v1/templates` |
+| `client.Templates.Get(ctx, id)` | `GET /v1/templates/{id}` |
+| `client.Templates.Update(ctx, id, params)` | `PATCH /v1/templates/{id}` |
+| `client.Templates.Publish(ctx, id)` | `POST /v1/templates/{id}/publish` |
+| `client.Templates.Duplicate(ctx, id)` | `POST /v1/templates/{id}/duplicate` |
+| `client.Templates.Delete(ctx, id)` | `DELETE /v1/templates/{id}` |
+
+```go
+id, err := client.Templates.Create(ctx, robase.TemplateParams{
+	Name: "Receipt", Alias: "receipt",
+	Subject:   "Your receipt for order {{{ORDER}}}",
+	HTML:      "<p>Thank you for order {{{ORDER}}}.</p>",
+	Variables: []robase.TemplateVariable{{Key: "ORDER", Type: "string"}},
+})
+err = client.Templates.Publish(ctx, id)
+
+client.Emails.Send(ctx, robase.SendEmailParams{
+	From: "Acme <billing@mail.acme.com>", To: []string{"ada@example.com"},
+	Template: &robase.EmailTemplateRef{ID: "receipt", Variables: map[string]any{"ORDER": "A-1042"}},
+})
+```
+
+A send uses the published content. Publish again after a change.
+
+### Contacts, segments and broadcasts
+
+| Method | Endpoint |
+|---|---|
+| `client.Segments.Create(ctx, name)` | `POST /v1/segments` |
+| `client.Segments.List(ctx, page)` | `GET /v1/segments` |
+| `client.Segments.Get(ctx, id)` | `GET /v1/segments/{id}` |
+| `client.Segments.Rename(ctx, id, name)` | `PATCH /v1/segments/{id}` |
+| `client.Segments.Delete(ctx, id)` | `DELETE /v1/segments/{id}` |
+| `client.Segments.Contacts(ctx, id, page)` | `GET /v1/segments/{id}/contacts` |
+| `client.Contacts.Create(ctx, params)` | `POST /v1/contacts` |
+| `client.Contacts.List(ctx, page)` | `GET /v1/contacts` |
+| `client.Contacts.Get(ctx, idOrEmail)` | `GET /v1/contacts/{id}` |
+| `client.Contacts.Update(ctx, idOrEmail, params)` | `PATCH /v1/contacts/{id}` |
+| `client.Contacts.Delete(ctx, idOrEmail)` | `DELETE /v1/contacts/{id}` |
+| `client.Contacts.Segments(ctx, idOrEmail, page)` | `GET /v1/contacts/{id}/segments` |
+| `client.Contacts.AddToSegment(ctx, idOrEmail, segmentID)` | `POST /v1/contacts/{id}/segments/{segment_id}` |
+| `client.Contacts.RemoveFromSegment(ctx, idOrEmail, segmentID)` | `DELETE /v1/contacts/{id}/segments/{segment_id}` |
+| `client.Broadcasts.Create(ctx, params)` | `POST /v1/broadcasts` |
+| `client.Broadcasts.List(ctx, page)` | `GET /v1/broadcasts` |
+| `client.Broadcasts.Get(ctx, id)` | `GET /v1/broadcasts/{id}` |
+| `client.Broadcasts.Update(ctx, id, params)` | `PATCH /v1/broadcasts/{id}` |
+| `client.Broadcasts.Send(ctx, id)` | `POST /v1/broadcasts/{id}/send` |
+| `client.Broadcasts.Schedule(ctx, id, at)` | `POST /v1/broadcasts/{id}/send` |
+| `client.Broadcasts.Cancel(ctx, id)` | `POST /v1/broadcasts/{id}/cancel` |
+| `client.Broadcasts.Duplicate(ctx, id)` | `POST /v1/broadcasts/{id}/duplicate` |
+| `client.Broadcasts.Delete(ctx, id)` | `DELETE /v1/broadcasts/{id}` |
+
+```go
+segment, err := client.Segments.Create(ctx, "Newsletter")
+_, err = client.Contacts.Create(ctx, robase.ContactParams{
+	Email: "ada@example.com", FirstName: "Ada",
+	Segments: []robase.SegmentRef{{ID: segment.ID}},
+})
+
+id, err := client.Broadcasts.Create(ctx, robase.BroadcastParams{
+	SegmentID: segment.ID,
+	From:      "Acme <news@mail.acme.com>",
+	Subject:   "Hi {{{contact.first_name|there}}}",
+	HTML:      "<p>News of the month.</p>",
+})
+err = client.Broadcasts.Send(ctx, id)
+
+broadcast, err := client.Broadcasts.Get(ctx, id)
+// broadcast.Status is "queued", "sending", "sent" or "failed".
+```
+
+A broadcast sends one email to each subscribed contact of the segment. Each
+email has an unsubscribe link. A second `Contacts.Create` with the same email
+is refused, so an import cannot subscribe a person again.
 
 ### Sandbox
 

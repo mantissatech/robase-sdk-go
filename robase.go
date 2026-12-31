@@ -53,6 +53,14 @@ type Client struct {
 	Emails *EmailService
 	// Domains groups the /v1/domains endpoints.
 	Domains *DomainService
+	// Templates groups the /v1/templates endpoints.
+	Templates *TemplateService
+	// Contacts groups the /v1/contacts endpoints.
+	Contacts *ContactService
+	// Segments groups the /v1/segments endpoints.
+	Segments *SegmentService
+	// Broadcasts groups the /v1/broadcasts endpoints.
+	Broadcasts *BroadcastService
 	// Sandbox groups the /v1/sandbox endpoints. Test keys only.
 	Sandbox *SandboxService
 	// Requests groups the /v1/requests endpoints.
@@ -132,6 +140,10 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	c.SenderIDs = &SenderIDService{client: c}
 	c.Emails = &EmailService{client: c}
 	c.Domains = &DomainService{client: c}
+	c.Templates = &TemplateService{client: c}
+	c.Contacts = &ContactService{client: c}
+	c.Segments = &SegmentService{client: c}
+	c.Broadcasts = &BroadcastService{client: c}
 	c.Sandbox = &SandboxService{client: c}
 	c.Requests = &RequestsService{client: c}
 	c.Events = &EventsService{client: c}

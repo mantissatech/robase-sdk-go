@@ -34,20 +34,33 @@ type EmailAttachment struct {
 	ContentID string `json:"content_id,omitempty"`
 }
 
-// SendEmailParams is the body of Emails.Send. Set HTML, Text or both.
+// EmailTemplateRef names a published template for a send.
+type EmailTemplateRef struct {
+	// ID is the template ID or its alias.
+	ID string `json:"id"`
+	// Variables has a value, text or a number, for each variable.
+	Variables map[string]any `json:"variables,omitempty"`
+}
+
+// SendEmailParams is the body of Emails.Send. Set HTML, Text or both, or
+// set Template.
 type SendEmailParams struct {
 	// From is "Name <address>" or an address on a verified domain.
-	From string `json:"from"`
+	// With a template it can be empty.
+	From string `json:"from,omitempty"`
 	// To has 1 to 50 addresses.
-	To      []string          `json:"to"`
-	Subject string            `json:"subject"`
-	HTML    string            `json:"html,omitempty"`
-	Text    string            `json:"text,omitempty"`
-	Cc      []string          `json:"cc,omitempty"`
-	Bcc     []string          `json:"bcc,omitempty"`
-	ReplyTo []string          `json:"reply_to,omitempty"`
-	Headers map[string]string `json:"headers,omitempty"`
-	Tags    []EmailTag        `json:"tags,omitempty"`
+	To []string `json:"to"`
+	// Subject can be empty with a template.
+	Subject string `json:"subject,omitempty"`
+	// Template gives the subject and the content.
+	Template *EmailTemplateRef `json:"template,omitempty"`
+	HTML     string            `json:"html,omitempty"`
+	Text     string            `json:"text,omitempty"`
+	Cc       []string          `json:"cc,omitempty"`
+	Bcc      []string          `json:"bcc,omitempty"`
+	ReplyTo  []string          `json:"reply_to,omitempty"`
+	Headers  map[string]string `json:"headers,omitempty"`
+	Tags     []EmailTag        `json:"tags,omitempty"`
 	// Attachments has 20 files and 10 MB at most. Not allowed in a batch.
 	Attachments []EmailAttachment `json:"attachments,omitempty"`
 	// ScheduledAt sends later, 30 days ahead at most. Not allowed in a
