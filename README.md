@@ -138,6 +138,42 @@ if errors.Is(err, robase.ErrSenderIDNotApproved) {
 _ = msg.SenderID // the name that was used
 ```
 
+### Email
+
+| Method | Endpoint |
+|---|---|
+| `client.Emails.Send(ctx, params)` | `POST /v1/emails` |
+| `client.Emails.SendBatch(ctx, emails)` | `POST /v1/emails/batch` |
+| `client.Emails.Get(ctx, id)` | `GET /v1/emails/{id}` |
+| `client.Emails.List(ctx, params)` | `GET /v1/emails` |
+| `client.Domains.Create(ctx, name)` | `POST /v1/domains` |
+| `client.Domains.List(ctx)` | `GET /v1/domains` |
+| `client.Domains.Get(ctx, id)` | `GET /v1/domains/{id}` |
+| `client.Domains.Verify(ctx, id)` | `POST /v1/domains/{id}/verify` |
+| `client.Domains.Delete(ctx, id)` | `DELETE /v1/domains/{id}` |
+
+Add a domain, put its DNS records at your DNS host, then verify it. A key
+needs the `email:send` scope to send.
+
+```go
+domain, _ := client.Domains.Create(ctx, "mail.acme.com")
+// domain.Records has the DNS records to add.
+client.Domains.Verify(ctx, domain.ID)
+
+sent, err := client.Emails.Send(ctx, robase.SendEmailParams{
+	From:    "Acme <hello@mail.acme.com>",
+	To:      []string{"ada@example.com"},
+	Subject: "Your receipt",
+	HTML:    "<p>Thank you for your order.</p>",
+})
+
+email, _ := client.Emails.Get(ctx, sent.ID)
+// email.LastEvent is "queued", "sent", "delivered", "bounced", ...
+```
+
+A batch has 1 to 100 emails. Each email is checked before one is sent.
+Attachments, scheduled sends and templates are not supported yet.
+
 ### Sandbox
 
 A test key starts with `robe_test_`. With a test key, no message reaches a phone

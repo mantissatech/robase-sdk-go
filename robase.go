@@ -49,6 +49,10 @@ type Client struct {
 	SMS *SMSService
 	// SenderIDs groups the /v1/sender-ids endpoint.
 	SenderIDs *SenderIDService
+	// Emails groups the /v1/emails endpoints.
+	Emails *EmailService
+	// Domains groups the /v1/domains endpoints.
+	Domains *DomainService
 	// Sandbox groups the /v1/sandbox endpoints. Test keys only.
 	Sandbox *SandboxService
 	// Requests groups the /v1/requests endpoints.
@@ -126,6 +130,8 @@ func New(apiKey string, opts ...Option) (*Client, error) {
 	c.OTP = &OTPService{client: c}
 	c.SMS = &SMSService{client: c}
 	c.SenderIDs = &SenderIDService{client: c}
+	c.Emails = &EmailService{client: c}
+	c.Domains = &DomainService{client: c}
 	c.Sandbox = &SandboxService{client: c}
 	c.Requests = &RequestsService{client: c}
 	c.Events = &EventsService{client: c}
