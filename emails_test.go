@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestEmailsSend(t *testing.T) {
@@ -128,5 +130,57 @@ func TestDomains(t *testing.T) {
 	}
 	if err := c.Domains.Delete(ctx, "dom_1"); err != nil {
 		t.Fatalf("Delete: %v", err)
+	}
+}
+
+func TestEmailsFileAndSchedule(t *testing.T) {
+	at := time.Date(2027, 1, 15, 9, 0, 0, 0, time.UTC)
+	var calls []string
+	c := newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls = append(calls, r.Method+" "+r.URL.Path)
+		var body map[string]any
+		json.NewDecoder(r.Body).Decode(&body) //nolint:errcheck // an empty body is fine
+		switch r.URL.Path {
+		case "/v1/emails":
+			files, _ := body["attachments"].([]any)
+			if len(files) == 1 {
+				// The bytes "pdf" travel as base64.
+				if f := files[0].(map[string]any); f["content"] != "cGRm" || f["filename"] != "a.pdf" {
+					t.Errorf("file %v", f)
+				}
+			} else if body["scheduled_at"] != "2027-01-15T09:00:00Z" {
+				t.Errorf("body %v", body)
+			}
+			w.Write([]byte(`{"id":"em_1"}`))
+		case "/v1/emails/em_1":
+			if body["scheduled_at"] != "2027-01-16T09:00:00Z" {
+				t.Errorf("move body %v", body)
+			}
+			w.Write([]byte(`{"object":"email","id":"em_1"}`))
+		default:
+			w.Write([]byte(`{"object":"email","id":"em_1"}`))
+		}
+	}))
+	ctx := context.Background()
+	base := SendEmailParams{From: "hello@mail.acme.com", To: []string{"ada@example.com"}, Subject: "Hi", Text: "Hello"}
+	withFile := base
+	withFile.Attachments = []EmailAttachment{{Filename: "a.pdf", Content: []byte("pdf")}}
+	if _, err := c.Emails.Send(ctx, withFile); err != nil {
+		t.Fatalf("send file: %v", err)
+	}
+	later := base
+	later.ScheduledAt = &at
+	if _, err := c.Emails.Send(ctx, later); err != nil {
+		t.Fatalf("send later: %v", err)
+	}
+	if err := c.Emails.Reschedule(ctx, "em_1", at.Add(24*time.Hour)); err != nil {
+		t.Fatalf("reschedule: %v", err)
+	}
+	if err := c.Emails.Cancel(ctx, "em_1"); err != nil {
+		t.Fatalf("cancel: %v", err)
+	}
+	want := "POST /v1/emails,POST /v1/emails,PATCH /v1/emails/em_1,POST /v1/emails/em_1/cancel"
+	if got := strings.Join(calls, ","); got != want {
+		t.Fatalf("calls = %s", got)
 	}
 }

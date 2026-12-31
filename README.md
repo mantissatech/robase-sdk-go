@@ -145,6 +145,8 @@ _ = msg.SenderID // the name that was used
 | `client.Emails.Send(ctx, params)` | `POST /v1/emails` |
 | `client.Emails.SendBatch(ctx, emails)` | `POST /v1/emails/batch` |
 | `client.Emails.Get(ctx, id)` | `GET /v1/emails/{id}` |
+| `client.Emails.Reschedule(ctx, id, at)` | `PATCH /v1/emails/{id}` |
+| `client.Emails.Cancel(ctx, id)` | `POST /v1/emails/{id}/cancel` |
 | `client.Emails.List(ctx, params)` | `GET /v1/emails` |
 | `client.Domains.Create(ctx, name)` | `POST /v1/domains` |
 | `client.Domains.List(ctx)` | `GET /v1/domains` |
@@ -172,7 +174,27 @@ email, _ := client.Emails.Get(ctx, sent.ID)
 ```
 
 A batch has 1 to 100 emails. Each email is checked before one is sent.
-Attachments, scheduled sends and templates are not supported yet.
+
+Send a file, or send at a later time:
+
+```go
+client.Emails.Send(ctx, robase.SendEmailParams{
+	From: "Acme <orders@mail.acme.com>", To: []string{"ada@example.com"},
+	Subject: "Your receipt", HTML: "<p>Thank you.</p>",
+	Attachments: []robase.EmailAttachment{{Filename: "receipt.pdf", Content: pdf}},
+})
+
+at := time.Now().Add(24 * time.Hour)
+sent, _ := client.Emails.Send(ctx, robase.SendEmailParams{
+	From: "Acme <billing@mail.acme.com>", To: []string{"ada@example.com"},
+	Subject: "Your invoice is due tomorrow", Text: "Pay invoice 1042.",
+	ScheduledAt: &at,
+})
+client.Emails.Cancel(ctx, sent.ID) // refunds the credits
+```
+
+An email takes 20 files and 10 MB at most. A scheduled email takes no
+attachments. Templates are not supported yet.
 
 ### Sandbox
 

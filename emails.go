@@ -24,6 +24,16 @@ type EmailTag struct {
 	Value string `json:"value"`
 }
 
+// EmailAttachment is a file on an email.
+type EmailAttachment struct {
+	Filename string `json:"filename"`
+	// Content is the file bytes. The SDK sends them as base64.
+	Content     []byte `json:"content"`
+	ContentType string `json:"content_type,omitempty"`
+	// ContentID shows an image in the HTML with "cid:".
+	ContentID string `json:"content_id,omitempty"`
+}
+
 // SendEmailParams is the body of Emails.Send. Set HTML, Text or both.
 type SendEmailParams struct {
 	// From is "Name <address>" or an address on a verified domain.
@@ -38,6 +48,11 @@ type SendEmailParams struct {
 	ReplyTo []string          `json:"reply_to,omitempty"`
 	Headers map[string]string `json:"headers,omitempty"`
 	Tags    []EmailTag        `json:"tags,omitempty"`
+	// Attachments has 20 files and 10 MB at most. Not allowed in a batch.
+	Attachments []EmailAttachment `json:"attachments,omitempty"`
+	// ScheduledAt sends later, 30 days ahead at most. Not allowed in a
+	// batch or with attachments.
+	ScheduledAt *time.Time `json:"scheduled_at,omitempty"`
 }
 
 // SentEmail is the answer to a send.
@@ -58,10 +73,13 @@ type Email struct {
 	Text    *string           `json:"text"`
 	Headers map[string]string `json:"headers,omitempty"`
 	Tags    []EmailTag        `json:"tags"`
-	// LastEvent is "queued", "sent", "delivered", "delivery_delayed",
-	// "bounced", "complained", "failed", "suppressed" or "canceled".
-	LastEvent string    `json:"last_event"`
-	CreatedAt time.Time `json:"created_at"`
+	// LastEvent is "scheduled", "queued", "sent", "delivered",
+	// "delivery_delayed", "bounced", "complained", "failed", "suppressed"
+	// or "canceled".
+	LastEvent string `json:"last_event"`
+	// ScheduledAt is nil for an email with no wait.
+	ScheduledAt *time.Time `json:"scheduled_at"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 // EmailPage is one page of emails, newest first.
@@ -129,6 +147,17 @@ func (s *EmailService) Get(ctx context.Context, id string, opts ...RequestOption
 		return nil, err
 	}
 	return &out, nil
+}
+
+// Reschedule moves a scheduled email to a new time.
+func (s *EmailService) Reschedule(ctx context.Context, id string, at time.Time, opts ...RequestOption) error {
+	body := map[string]string{"scheduled_at": at.UTC().Format(time.RFC3339)}
+	return s.client.do(ctx, "PATCH", "/v1/emails/"+url.PathEscape(id), body, nil, opts...)
+}
+
+// Cancel stops a scheduled email. The credits are refunded.
+func (s *EmailService) Cancel(ctx context.Context, id string, opts ...RequestOption) error {
+	return s.client.do(ctx, "POST", "/v1/emails/"+url.PathEscape(id)+"/cancel", nil, nil, opts...)
 }
 
 // List returns emails, newest first.
