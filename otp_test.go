@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"testing"
 	"time"
@@ -46,6 +47,43 @@ func TestOTPSendRequiresPhoneNumber(t *testing.T) {
 		t.Error("request should not have been sent")
 	}))
 	if _, err := c.OTP.Send(context.Background(), SendOTPParams{}); err == nil {
+		t.Fatal("expected a client-side validation error")
+	}
+}
+
+func TestOTPSendByEmail(t *testing.T) {
+	c := newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if string(body) != `{"email":"user@example.com","language":"fr"}` {
+			t.Errorf("body = %s", body)
+		}
+		w.Write([]byte(`{
+			"id":"7f3a1c9e-0000-4000-8000-000000000002",
+			"email":"user@example.com",
+			"channel":"email",
+			"email_id":"e1",
+			"credit_cost":0,
+			"status":"sent",
+			"code_length":6,
+			"expires_at":"2027-01-15T10:10:00Z",
+			"created_at":"2027-01-15T10:00:00Z"
+		}`))
+	}))
+	got, err := c.OTP.Send(context.Background(), SendOTPParams{Email: "user@example.com", Language: "fr"})
+	if err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	if got.Email != "user@example.com" || got.Channel != "email" || got.EmailID != "e1" || got.PhoneNumber != "" {
+		t.Errorf("unexpected response: %+v", got)
+	}
+}
+
+func TestOTPSendRefusesPhoneAndEmail(t *testing.T) {
+	c := newTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("request should not have been sent")
+	}))
+	_, err := c.OTP.Send(context.Background(), SendOTPParams{PhoneNumber: "+2348012345678", Email: "user@example.com"})
+	if err == nil {
 		t.Fatal("expected a client-side validation error")
 	}
 }

@@ -77,6 +77,12 @@ sent, err := client.OTP.Send(ctx, robase.SendOTPParams{
 })
 ```
 
+Send the code by email in place of SMS. Set `PhoneNumber` or `Email`, never both:
+
+```go
+mailed, err := client.OTP.Send(ctx, robase.SendOTPParams{Email: "user@example.com"})
+```
+
 A wrong-but-not-yet-exhausted code is **not** an error — `Verify` returns
 successfully with `Valid: false` and `AttemptsRemaining` set:
 
