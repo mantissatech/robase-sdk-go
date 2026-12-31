@@ -252,7 +252,9 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any, opt
 		}
 
 		apiErr := parseError(resp, respBody)
-		if attempt < c.maxRetries && retryable(resp.StatusCode) {
+		// A longer wait is the caller's choice.
+		waitTooLong := apiErr.RetryAfter > maxRetryBackoff
+		if attempt < c.maxRetries && retryable(resp.StatusCode) && !waitTooLong {
 			lastErr = apiErr
 			if waitErr := sleep(ctx, backoff(attempt, apiErr.RetryAfter)); waitErr != nil {
 				return waitErr
