@@ -77,6 +77,12 @@ sent, err := client.OTP.Send(ctx, robase.SendOTPParams{
 })
 ```
 
+Send the code by email in place of SMS. Set `PhoneNumber` or `Email`, never both:
+
+```go
+mailed, err := client.OTP.Send(ctx, robase.SendOTPParams{Email: "user@example.com"})
+```
+
 A wrong-but-not-yet-exhausted code is **not** an error — `Verify` returns
 successfully with `Valid: false` and `AttemptsRemaining` set:
 
@@ -137,6 +143,146 @@ if errors.Is(err, robase.ErrSenderIDNotApproved) {
 }
 _ = msg.SenderID // the name that was used
 ```
+
+### Email
+
+| Method | Endpoint |
+|---|---|
+| `client.Emails.Send(ctx, params)` | `POST /v1/emails` |
+| `client.Emails.SendBatch(ctx, emails)` | `POST /v1/emails/batch` |
+| `client.Emails.Get(ctx, id)` | `GET /v1/emails/{id}` |
+| `client.Emails.Reschedule(ctx, id, at)` | `PATCH /v1/emails/{id}` |
+| `client.Emails.Cancel(ctx, id)` | `POST /v1/emails/{id}/cancel` |
+| `client.Emails.List(ctx, params)` | `GET /v1/emails` |
+| `client.Domains.Create(ctx, name)` | `POST /v1/domains` |
+| `client.Domains.List(ctx)` | `GET /v1/domains` |
+| `client.Domains.Get(ctx, id)` | `GET /v1/domains/{id}` |
+| `client.Domains.Verify(ctx, id)` | `POST /v1/domains/{id}/verify` |
+| `client.Domains.Delete(ctx, id)` | `DELETE /v1/domains/{id}` |
+
+Add a domain, put its DNS records at your DNS host, then verify it. A key
+needs the `email:send` scope to send.
+
+```go
+domain, _ := client.Domains.Create(ctx, "mail.acme.com")
+// domain.Records has the DNS records to add.
+client.Domains.Verify(ctx, domain.ID)
+
+sent, err := client.Emails.Send(ctx, robase.SendEmailParams{
+	From:    "Acme <hello@mail.acme.com>",
+	To:      []string{"ada@example.com"},
+	Subject: "Your receipt",
+	HTML:    "<p>Thank you for your order.</p>",
+})
+
+email, _ := client.Emails.Get(ctx, sent.ID)
+// email.LastEvent is "queued", "sent", "delivered", "bounced", ...
+```
+
+A batch has 1 to 100 emails. Each email is checked before one is sent.
+
+Send a file, or send at a later time:
+
+```go
+client.Emails.Send(ctx, robase.SendEmailParams{
+	From: "Acme <orders@mail.acme.com>", To: []string{"ada@example.com"},
+	Subject: "Your receipt", HTML: "<p>Thank you.</p>",
+	Attachments: []robase.EmailAttachment{{Filename: "receipt.pdf", Content: pdf}},
+})
+
+at := time.Now().Add(24 * time.Hour)
+sent, _ := client.Emails.Send(ctx, robase.SendEmailParams{
+	From: "Acme <billing@mail.acme.com>", To: []string{"ada@example.com"},
+	Subject: "Your invoice is due tomorrow", Text: "Pay invoice 1042.",
+	ScheduledAt: &at,
+})
+client.Emails.Cancel(ctx, sent.ID) // refunds the credits
+```
+
+An email takes 20 files and 10 MB at most. A scheduled email takes no
+attachments.
+
+### Templates
+
+| Method | Endpoint |
+|---|---|
+| `client.Templates.Create(ctx, params)` | `POST /v1/templates` |
+| `client.Templates.List(ctx, page)` | `GET /v1/templates` |
+| `client.Templates.Get(ctx, id)` | `GET /v1/templates/{id}` |
+| `client.Templates.Update(ctx, id, params)` | `PATCH /v1/templates/{id}` |
+| `client.Templates.Publish(ctx, id)` | `POST /v1/templates/{id}/publish` |
+| `client.Templates.Duplicate(ctx, id)` | `POST /v1/templates/{id}/duplicate` |
+| `client.Templates.Delete(ctx, id)` | `DELETE /v1/templates/{id}` |
+
+```go
+id, err := client.Templates.Create(ctx, robase.TemplateParams{
+	Name: "Receipt", Alias: "receipt",
+	Subject:   "Your receipt for order {{{ORDER}}}",
+	HTML:      "<p>Thank you for order {{{ORDER}}}.</p>",
+	Variables: []robase.TemplateVariable{{Key: "ORDER", Type: "string"}},
+})
+err = client.Templates.Publish(ctx, id)
+
+client.Emails.Send(ctx, robase.SendEmailParams{
+	From: "Acme <billing@mail.acme.com>", To: []string{"ada@example.com"},
+	Template: &robase.EmailTemplateRef{ID: "receipt", Variables: map[string]any{"ORDER": "A-1042"}},
+})
+```
+
+A send uses the published content. Publish again after a change.
+
+### Contacts, segments and broadcasts
+
+| Method | Endpoint |
+|---|---|
+| `client.Segments.Create(ctx, name)` | `POST /v1/segments` |
+| `client.Segments.List(ctx, page)` | `GET /v1/segments` |
+| `client.Segments.Get(ctx, id)` | `GET /v1/segments/{id}` |
+| `client.Segments.Rename(ctx, id, name)` | `PATCH /v1/segments/{id}` |
+| `client.Segments.Delete(ctx, id)` | `DELETE /v1/segments/{id}` |
+| `client.Segments.Contacts(ctx, id, page)` | `GET /v1/segments/{id}/contacts` |
+| `client.Contacts.Create(ctx, params)` | `POST /v1/contacts` |
+| `client.Contacts.Import(ctx, contacts, segmentID)` | `POST /v1/contacts/import` |
+| `client.Contacts.List(ctx, page)` | `GET /v1/contacts` |
+| `client.Contacts.Get(ctx, idOrEmail)` | `GET /v1/contacts/{id}` |
+| `client.Contacts.Update(ctx, idOrEmail, params)` | `PATCH /v1/contacts/{id}` |
+| `client.Contacts.Delete(ctx, idOrEmail)` | `DELETE /v1/contacts/{id}` |
+| `client.Contacts.Segments(ctx, idOrEmail, page)` | `GET /v1/contacts/{id}/segments` |
+| `client.Contacts.AddToSegment(ctx, idOrEmail, segmentID)` | `POST /v1/contacts/{id}/segments/{segment_id}` |
+| `client.Contacts.RemoveFromSegment(ctx, idOrEmail, segmentID)` | `DELETE /v1/contacts/{id}/segments/{segment_id}` |
+| `client.Broadcasts.Create(ctx, params)` | `POST /v1/broadcasts` |
+| `client.Broadcasts.List(ctx, page)` | `GET /v1/broadcasts` |
+| `client.Broadcasts.Get(ctx, id)` | `GET /v1/broadcasts/{id}` |
+| `client.Broadcasts.Update(ctx, id, params)` | `PATCH /v1/broadcasts/{id}` |
+| `client.Broadcasts.Test(ctx, id, to)` | `POST /v1/broadcasts/{id}/test` |
+| `client.Broadcasts.Send(ctx, id)` | `POST /v1/broadcasts/{id}/send` |
+| `client.Broadcasts.Schedule(ctx, id, at)` | `POST /v1/broadcasts/{id}/send` |
+| `client.Broadcasts.Cancel(ctx, id)` | `POST /v1/broadcasts/{id}/cancel` |
+| `client.Broadcasts.Duplicate(ctx, id)` | `POST /v1/broadcasts/{id}/duplicate` |
+| `client.Broadcasts.Delete(ctx, id)` | `DELETE /v1/broadcasts/{id}` |
+
+```go
+segment, err := client.Segments.Create(ctx, "Newsletter")
+_, err = client.Contacts.Create(ctx, robase.ContactParams{
+	Email: "ada@example.com", FirstName: "Ada",
+	Segments: []robase.SegmentRef{{ID: segment.ID}},
+})
+
+id, err := client.Broadcasts.Create(ctx, robase.BroadcastParams{
+	SegmentID: segment.ID,
+	From:      "Acme <news@mail.acme.com>",
+	Subject:   "Hi {{{contact.first_name|there}}}",
+	HTML:      "<p>News of the month.</p>",
+})
+err = client.Broadcasts.Send(ctx, id)
+
+broadcast, err := client.Broadcasts.Get(ctx, id)
+// broadcast.Status is "queued", "sending", "sent" or "failed".
+```
+
+A broadcast sends one email to each subscribed contact of the segment. Each
+email has an unsubscribe link. A second `Contacts.Create` with the same email
+is refused, so an import cannot subscribe a person again.
 
 ### Sandbox
 
@@ -300,6 +446,28 @@ Verify against the **raw** bytes — re-encoding the JSON changes the signature.
 Events: `otp.sent`, `otp.delivered`, `otp.verified`, `otp.expired`, `otp.failed`,
 `sms.sent`, `sms.delivered`, `sms.failed`, `credit_balance.low`,
 `credit_balance.exhausted`, `credit_balance.topped_up`.
+
+## Command line
+
+The `robase` command sends email and manages domains from a terminal. It uses this SDK.
+
+```bash
+go install github.com/mantissatech/robase-sdk-go/cmd/robase@latest
+export ROBASE_API_KEY=robe_...
+
+robase emails send --from "Acme <hello@mail.acme.com>" --to ada@example.com \
+  --subject "Your receipt" --text "Thank you for your order"
+robase emails list --limit 10
+robase emails get EMAIL_ID
+
+robase domains create mail.acme.com   # prints the DNS records
+robase domains verify DOMAIN_ID
+robase domains list
+```
+
+Add `--json` to a command to print the API answer as JSON. `--to`, `--cc` and `--bcc` take more than one address, with commas or as a repeated flag. `--html-file` reads the HTML body from a file. A test key (`robe_test_`) sends no real email.
+
+The exit code is 0 for success, 1 for an API error and 2 for a wrong command.
 
 ## Countries and guides
 

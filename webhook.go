@@ -32,6 +32,12 @@ const (
 	EventCreditLow       WebhookEvent = "credit_balance.low"
 	EventCreditExhausted WebhookEvent = "credit_balance.exhausted"
 	EventCreditToppedUp  WebhookEvent = "credit_balance.topped_up"
+
+	EventEmailSent       WebhookEvent = "email.sent"
+	EventEmailDelivered  WebhookEvent = "email.delivered"
+	EventEmailBounced    WebhookEvent = "email.bounced"
+	EventEmailComplained WebhookEvent = "email.complained"
+	EventEmailFailed     WebhookEvent = "email.failed"
 )
 
 // WebhookPayload is the body Robase POSTs to your endpoint.

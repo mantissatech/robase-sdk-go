@@ -25,8 +25,14 @@ type OTPService struct {
 
 // SendOTPParams is the request body for OTP.Send.
 type SendOTPParams struct {
-	// PhoneNumber is the destination in E.164 format, e.g. "+2348012345678". Required.
-	PhoneNumber string `json:"phone_number"`
+	// PhoneNumber is the destination in E.164 format, e.g. "+2348012345678".
+	// Set PhoneNumber or Email, never both.
+	PhoneNumber string `json:"phone_number,omitempty"`
+	// Email sends the code to an email address in place of a phone number.
+	// SenderID does not apply to an email code.
+	Email string `json:"email,omitempty"`
+	// Language is the language of an email code, e.g. "en" or "fr".
+	Language string `json:"language,omitempty"`
 	// CodeLength is the number of digits in the generated code, 4–8. Defaults to 6.
 	CodeLength int `json:"code_length,omitempty"`
 	// TTLSeconds is how long the code stays valid, up to 3600. Defaults to 600.
@@ -45,8 +51,14 @@ type SendOTPParams struct {
 type SendOTPResponse struct {
 	// ID identifies the OTP. Pass it to Verify and Get.
 	ID string `json:"id"`
-	// PhoneNumber is the destination the code was sent to.
+	// PhoneNumber is the destination the code was sent to. Empty for an email code.
 	PhoneNumber string `json:"phone_number"`
+	// Email is the address of an email code.
+	Email string `json:"email,omitempty"`
+	// Channel is "email" for an email code.
+	Channel string `json:"channel,omitempty"`
+	// EmailID is the email record of an email code. Empty with a test key.
+	EmailID string `json:"email_id,omitempty"`
 	// CountryCode is the ISO 3166-1 alpha-2 code derived from the number.
 	CountryCode string `json:"country_code"`
 	// SenderID is the sender name on the first attempt.
@@ -94,6 +106,7 @@ type OTP struct {
 	ID            string         `json:"id"`
 	WorkspaceID   string         `json:"workspace_id"`
 	PhoneNumber   string         `json:"phone_number"`
+	Email         string         `json:"email,omitempty"`
 	CountryCode   string         `json:"country_code"`
 	CreditCost    int            `json:"credit_cost"`
 	SenderID      string         `json:"sender_id,omitempty"`
@@ -112,12 +125,16 @@ type OTP struct {
 	CreatedAt     time.Time      `json:"created_at"`
 }
 
-// Send generates a code and delivers it by SMS. The credit charge is applied
+// Send generates a code and delivers it by SMS, or by email when
+// params.Email is set. The credit charge is applied
 // before this returns; delivery itself is asynchronous, so a "pending" status
 // is the normal success case.
 func (s *OTPService) Send(ctx context.Context, params SendOTPParams, opts ...RequestOption) (*SendOTPResponse, error) {
-	if params.PhoneNumber == "" {
-		return nil, errors.New("robase: PhoneNumber is required")
+	if params.PhoneNumber != "" && params.Email != "" {
+		return nil, errors.New("robase: set PhoneNumber or Email, not both")
+	}
+	if params.PhoneNumber == "" && params.Email == "" {
+		return nil, errors.New("robase: PhoneNumber or Email is required")
 	}
 	var out SendOTPResponse
 	if err := s.client.do(ctx, "POST", "/v1/otp/send", params, &out, opts...); err != nil {
