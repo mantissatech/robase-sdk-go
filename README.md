@@ -447,6 +447,28 @@ Events: `otp.sent`, `otp.delivered`, `otp.verified`, `otp.expired`, `otp.failed`
 `sms.sent`, `sms.delivered`, `sms.failed`, `credit_balance.low`,
 `credit_balance.exhausted`, `credit_balance.topped_up`.
 
+## Command line
+
+The `robase` command sends email and manages domains from a terminal. It uses this SDK.
+
+```bash
+go install github.com/mantissatech/robase-sdk-go/cmd/robase@latest
+export ROBASE_API_KEY=robe_...
+
+robase emails send --from "Acme <hello@mail.acme.com>" --to ada@example.com \
+  --subject "Your receipt" --text "Thank you for your order"
+robase emails list --limit 10
+robase emails get EMAIL_ID
+
+robase domains create mail.acme.com   # prints the DNS records
+robase domains verify DOMAIN_ID
+robase domains list
+```
+
+Add `--json` to a command to print the API answer as JSON. `--to`, `--cc` and `--bcc` take more than one address, with commas or as a repeated flag. `--html-file` reads the HTML body from a file. A test key (`robe_test_`) sends no real email.
+
+The exit code is 0 for success, 1 for an API error and 2 for a wrong command.
+
 ## Countries and guides
 
 Robase lists prepaid routes for Nigeria, Ghana, Kenya, South Africa, Benin,
